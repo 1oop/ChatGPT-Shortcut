@@ -1,13 +1,14 @@
 import React, { Suspense, useContext, useCallback, useMemo, useState, useEffect } from "react";
-import { Card, Typography, Space, Flex, Row, Col, Button, Skeleton, Breadcrumb, Popover } from "antd";
-import { HeartOutlined, HeartFilled, UserOutlined, UpOutlined, DownOutlined, HomeOutlined, ShareAltOutlined, FileSearchOutlined, WarningOutlined } from "@ant-design/icons";
+import { Space, Flex, Row, Col, Button, Skeleton } from "antd";
+import { HeartOutlined, HeartFilled, UserOutlined, UpOutlined, DownOutlined, HomeOutlined, FileSearchOutlined, WarningOutlined } from "@ant-design/icons";
 import Layout from "@theme/Layout";
 import Head from "@docusaurus/Head";
-import Link from "@docusaurus/Link";
 import Translate, { translate } from "@docusaurus/Translate";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { CopyButton } from "@site/src/components/CopyButton";
 import { PromptPlaceholderBar } from "@site/src/components/PromptPlaceholderBar";
+import { SiteBreadcrumb } from "@site/src/components/SiteBreadcrumb";
+import { SharePopoverButton } from "@site/src/components/SharePopoverButton";
 import { AuthContext } from "./AuthContext";
 import { useFavorite } from "@site/src/hooks/useFavorite";
 import { extractPlaceholders, applyPlaceholders, getPlaceholderValue, renderPromptWithPlaceholders, estimateTokens } from "@site/src/utils/promptRender";
@@ -15,10 +16,9 @@ import type { CommunityPrompt } from "@site/src/utils/snapshotPrime";
 import { EmptyState } from "@site/src/components/EmptyState";
 import { ActionLink } from "@site/src/components/ActionLink";
 import { toBcp47 } from "@site/src/utils/i18n";
-import { lazyOptional, lazyWithRetry } from "@site/src/utils/lazyRetry";
+import { lazyWithRetry } from "@site/src/utils/lazyRetry";
 import { DeferredComments } from "./DeferredComments";
 
-const ShareButtons = lazyOptional(() => import("./ShareButtons"));
 const LoginModal = lazyWithRetry(() =>
   import("@site/src/components/user/LoginModal").then((m) => ({ default: m.LoginModal })),
 );
@@ -36,15 +36,6 @@ interface CommunityPromptPageProps {
   onVote?: (id: number, action: "upvote" | "downvote") => void;
 }
 
-// Card 容器复用：12px hairline，与 PromptCard 同家族
-const sheetCardStyle: React.CSSProperties = {
-  borderRadius: 12,
-  borderColor: "var(--site-color-hairline)",
-  background: "var(--ifm-background-surface-color)",
-};
-const sheetCardBodyStyle: React.CSSProperties = {
-  padding: "clamp(16px, 3vw, 32px)",
-};
 const monoNum: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
 
 // Eyebrow caption (mono uppercase tertiary) — 4 处复用
@@ -142,7 +133,7 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
         <main style={{ minHeight: "100vh" }}>
           <Row justify="center" style={{ marginTop: 16, marginBottom: 24, paddingInline: 12 }}>
           <Col xs={24} sm={22} md={20} lg={18} xl={16} className="full-width-col">
-            <Card variant="outlined" style={sheetCardStyle} styles={{ body: sheetCardBodyStyle }}>
+            <div className="comp-sheet-card">
               <Flex vertical gap={20}>
                 {/* 骨架屏：顶栏 meta + 标题 + 占位正文，各高度与真实元素一致 */}
                 <Flex justify="space-between" align="center">
@@ -156,7 +147,7 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
                   <Skeleton.Button active size="small" style={{ width: 64 }} />
                 </Flex>
               </Flex>
-            </Card>
+            </div>
           </Col>
         </Row>
         </main>
@@ -169,7 +160,7 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
   if (error) {
     return (
       <Layout title={translate({ id: "community.fetchError", message: "获取数据失败" })}>
-        <main>
+        <main style={{ minHeight: "100vh" }}>
           <EmptyState
             fullPage
             icon={<WarningOutlined />}
@@ -198,7 +189,7 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
               有效 ?id= 走下方正常分支，靠 per-id canonical/og 被收录。 */}
           <meta name="robots" content="noindex" />
         </Head>
-        <main>
+        <main style={{ minHeight: "100vh" }}>
           <EmptyState
             fullPage
             icon={<FileSearchOutlined />}
@@ -237,32 +228,32 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
         <meta name="twitter:title" content={seoTitle} />
         <meta name="twitter:description" content={seoDescription} />
       </Head>
-      <main>
+      <main style={{ minHeight: "100vh" }}>
         <Row justify="center" style={{ marginTop: 16, marginBottom: 24, paddingInline: 12 }}>
           <Col xs={24} sm={22} md={20} lg={18} xl={16} className="full-width-col">
-            <Breadcrumb
+            <SiteBreadcrumb
               items={[
                 {
+                  to: "/",
                   title: (
-                    <Link to="/" style={{ color: "var(--site-color-tag-selected-text)" }}>
-                      <HomeOutlined style={{ marginInlineEnd: 4 }} />
-                      <Translate id="link.home">首页</Translate>
-                    </Link>
+                    <>
+                      <HomeOutlined />
+                      <span>
+                        <Translate id="link.home">首页</Translate>
+                      </span>
+                    </>
                   ),
                 },
                 {
-                  title: (
-                    <Link to="/community-prompts" style={{ color: "var(--site-color-tag-selected-text)" }}>
-                      <Translate id="link.communityPrompts">社区提示词</Translate>
-                    </Link>
-                  ),
+                  to: "/community-prompts",
+                  title: <Translate id="link.communityPrompts">社区提示词</Translate>,
                 },
                 { title: prompt.title },
               ]}
               style={{ marginBottom: 12 }}
             />
 
-          <Card variant="outlined" style={sheetCardStyle} styles={{ body: sheetCardBodyStyle }}>
+          <div className="comp-sheet-card">
             <Flex vertical gap={24}>
               {/* TOP META ROW: eyebrow (id + author) + reading metrics */}
               <Flex justify="space-between" align="center" wrap gap={8}>
@@ -324,9 +315,9 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
                   <Eyebrow>
                     <Translate id="prompt.authorNote">作者备注</Translate>
                   </Eyebrow>
-                  <Typography.Paragraph style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.6, color: "var(--ifm-color-content-secondary)" }}>
+                  <p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.6, color: "var(--ifm-color-content-secondary)" }}>
                     {prompt.notes}
-                  </Typography.Paragraph>
+                  </p>
                 </div>
               )}
 
@@ -369,21 +360,10 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
                   </Button>
                 </Space>
 
-                <Popover
-                  trigger="click"
-                  placement="topRight"
-                  content={
-                    <Suspense fallback={null}>
-                      <ShareButtons shareUrl={shareUrl} title={`${prompt.title}: ${prompt.remark || ""}`} popOver={true} />
-                    </Suspense>
-                  }>
-                  <Button icon={<ShareAltOutlined />} className="comp-sheet-share-btn">
-                    <Translate id="action.share">分享</Translate>
-                  </Button>
-                </Popover>
+                <SharePopoverButton shareUrl={shareUrl} title={`${prompt.title}: ${prompt.remark || ""}`} placement="topRight" />
               </Flex>
             </Flex>
-          </Card>
+          </div>
 
           {/* DISCUSSION: 一条 hairline + eyebrow，count 由内层 Comments 回传 */}
           <Flex vertical gap={14} style={{ marginTop: 24, paddingTop: 22, borderTop: "1px solid var(--site-color-hairline)" }}>

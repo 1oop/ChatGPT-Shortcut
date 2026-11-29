@@ -1,11 +1,16 @@
 import { API_URL } from "@site/src/api/config";
 import type { CommunityPrompt } from "@site/src/utils/snapshotPrime";
 
+export type EarlyPromptResult =
+  | { status: "ok"; data: CommunityPrompt; source: "cache" | "api" }
+  | { status: "notFound" }
+  | { status: "error" };
+
 export interface EarlyCommunityPromptHandle {
   id: number;
-  fromCache: boolean;
-  data: CommunityPrompt | null;
-  promise: Promise<CommunityPrompt | null>;
+  consumed?: boolean;
+  result: EarlyPromptResult | null;
+  promise: Promise<EarlyPromptResult>;
   dismiss: () => void;
 }
 
@@ -24,6 +29,7 @@ export function dismissEarlyCommunityPrompt(): void {
   if (typeof window === "undefined") return;
   try {
     window.__AISHORT_EARLY_PROMPT__?.dismiss?.();
+    window.__AISHORT_EARLY_PROMPT__ = undefined;
   } catch {
     // ignore
   }
@@ -60,6 +66,10 @@ export const COMMUNITY_PROMPT_BOOT_SCRIPT = `(function(){
       if (st && st.parentNode) st.parentNode.removeChild(st);
     }
 
+    function isValidPrompt(item) {
+      return !!(item && item.id === id && !item._unavailable && item.title && item.description);
+    }
+
     function readCached() {
       try {
         var prefix = "lscache-pm_" + id;
@@ -71,34 +81,42 @@ export const COMMUNITY_PROMPT_BOOT_SCRIPT = `(function(){
           if (!isNaN(expMin) && expMin <= Math.floor(Date.now() / 60000)) return null;
         }
         var obj = JSON.parse(raw);
-        if (obj && obj.id === id && !obj._unavailable && obj.title && obj.description) return obj;
+        if (isValidPrompt(obj)) return obj;
       } catch (e) {}
       return null;
     }
 
-    var cached = readCached();
-    var fromCache = !!cached;
-    var promise = cached
-      ? Promise.resolve(cached)
-      : fetch(${BULK_ENDPOINT}, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids: [id] })
-        })
-          .then(function(r) { return r.ok ? r.json() : null; })
-          .then(function(arr) {
+    function fetchFromApi() {
+      return fetch(${BULK_ENDPOINT}, {
+        method: "POST",
+        priority: "high",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [id] })
+      })
+        .then(function(r) {
+          if (!r.ok) return { status: "error" };
+          return r.json().then(function(arr) {
             var item = Array.isArray(arr) ? arr[0] : null;
-            return item && item.id === id && !item._unavailable && item.title && item.description ? item : null;
-          })
-          .catch(function() { return null; });
+            if (isValidPrompt(item)) return { status: "ok", data: item, source: "api" };
+            return { status: "notFound" };
+          });
+        })
+        .catch(function() {
+          return { status: "error" };
+        });
+    }
 
-    window.__AISHORT_EARLY_PROMPT__ = {
+    var cached = readCached();
+    var initialResult = cached ? { status: "ok", data: cached, source: "cache" } : null;
+    var promise = initialResult ? Promise.resolve(initialResult) : fetchFromApi();
+
+    var handle = {
       id: id,
-      fromCache: fromCache,
-      data: cached,
+      result: initialResult,
       promise: promise,
       dismiss: dismiss
     };
+    window.__AISHORT_EARLY_PROMPT__ = handle;
 
     function buildCodeBody(container, text) {
       var parts = text.split(/(\\[[^\\[\\]\\n]{1,60}\\](?!\\())/g);
@@ -132,6 +150,7 @@ export const COMMUNITY_PROMPT_BOOT_SCRIPT = `(function(){
       wrap.id = "aishort-early-cp";
       wrap.className = "aishort";
       wrap.setAttribute("aria-hidden", "true");
+      wrap.setAttribute("inert", "");
 
       var row = document.createElement("div");
       row.className = "ant-row ant-row-center";
@@ -145,12 +164,7 @@ export const COMMUNITY_PROMPT_BOOT_SCRIPT = `(function(){
       col.appendChild(bcSpacer);
 
       var card = document.createElement("div");
-      card.className = "ant-card ant-card-bordered";
-      card.style.cssText = "border-radius:12px;border-color:var(--site-color-hairline);background:var(--ifm-background-surface-color)";
-
-      var cardBody = document.createElement("div");
-      cardBody.className = "ant-card-body";
-      cardBody.style.cssText = "padding:clamp(16px, 3vw, 32px)";
+      card.className = "comp-sheet-card";
 
       var outerFlex = document.createElement("div");
       outerFlex.style.cssText = "display:flex;flex-direction:column;gap:24px";
@@ -159,7 +173,7 @@ export const COMMUNITY_PROMPT_BOOT_SCRIPT = `(function(){
       hero.style.cssText = "display:flex;flex-direction:column;gap:10px";
 
       var h1 = document.createElement("h1");
-      h1.className = "ant-typography comp-sheet-title";
+      h1.className = "comp-sheet-title";
       h1.textContent = item.title;
       hero.appendChild(h1);
 
@@ -190,8 +204,7 @@ export const COMMUNITY_PROMPT_BOOT_SCRIPT = `(function(){
       bodySec.appendChild(codeBox);
 
       outerFlex.appendChild(bodySec);
-      cardBody.appendChild(outerFlex);
-      card.appendChild(cardBody);
+      card.appendChild(outerFlex);
       col.appendChild(card);
       row.appendChild(col);
       wrap.appendChild(row);
@@ -200,12 +213,13 @@ export const COMMUNITY_PROMPT_BOOT_SCRIPT = `(function(){
       document.title = item.title + " | AiShort";
     }
 
-    promise.then(function(item) {
-      if (!item || claimed || root.getAttribute("data-has-hydrated") === "true") return;
+    promise.then(function(res) {
+      handle.result = res;
+      if (!res || res.status !== "ok" || claimed || root.getAttribute("data-has-hydrated") === "true") return;
       if (document.body) {
-        mount(item);
+        mount(res.data);
       } else {
-        document.addEventListener("DOMContentLoaded", function() { mount(item); }, { once: true });
+        document.addEventListener("DOMContentLoaded", function() { mount(res.data); }, { once: true });
       }
     });
   } catch (e) {}
