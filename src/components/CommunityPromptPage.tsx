@@ -1,5 +1,5 @@
 import React, { Suspense, useContext, useCallback, useMemo, useState, useEffect } from "react";
-import { Space, Flex, Row, Col, Button, Skeleton } from "antd";
+import { Space, Flex, Button, Skeleton } from "antd";
 import { HeartOutlined, HeartFilled, UserOutlined, UpOutlined, DownOutlined, HomeOutlined, FileSearchOutlined, WarningOutlined } from "@ant-design/icons";
 import Layout from "@theme/Layout";
 import Head from "@docusaurus/Head";
@@ -130,9 +130,8 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
   if (loading) {
     return (
       <Layout title={translate({ id: "community.loading", message: "加载中…" })}>
-        <main style={{ minHeight: "100vh" }}>
-          <Row justify="center" style={{ marginTop: 16, marginBottom: 24, paddingInline: 12 }}>
-          <Col xs={24} sm={22} md={20} lg={18} xl={16} className="full-width-col">
+        <main className="community-prompt-main" style={{ minHeight: "100vh" }}>
+          <div className="container">
             <div className="comp-sheet-card">
               <Flex vertical gap={20}>
                 {/* 骨架屏：顶栏 meta + 标题 + 占位正文，各高度与真实元素一致 */}
@@ -148,8 +147,7 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
                 </Flex>
               </Flex>
             </div>
-          </Col>
-        </Row>
+          </div>
         </main>
       </Layout>
     );
@@ -228,30 +226,29 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
         <meta name="twitter:title" content={seoTitle} />
         <meta name="twitter:description" content={seoDescription} />
       </Head>
-      <main style={{ minHeight: "100vh" }}>
-        <Row justify="center" style={{ marginTop: 16, marginBottom: 24, paddingInline: 12 }}>
-          <Col xs={24} sm={22} md={20} lg={18} xl={16} className="full-width-col">
-            <SiteBreadcrumb
-              items={[
-                {
-                  to: "/",
-                  title: (
-                    <>
-                      <HomeOutlined />
-                      <span>
-                        <Translate id="link.home">首页</Translate>
-                      </span>
-                    </>
-                  ),
-                },
-                {
-                  to: "/community-prompts",
-                  title: <Translate id="link.communityPrompts">社区提示词</Translate>,
-                },
-                { title: prompt.title },
-              ]}
-              style={{ marginBottom: 12 }}
-            />
+      <main className="community-prompt-main" style={{ minHeight: "100vh" }}>
+        <div className="container">
+          <SiteBreadcrumb
+            items={[
+              {
+                to: "/",
+                title: (
+                  <>
+                    <HomeOutlined />
+                    <span>
+                      <Translate id="link.home">首页</Translate>
+                    </span>
+                  </>
+                ),
+              },
+              {
+                to: "/community-prompts",
+                title: <Translate id="link.communityPrompts">社区提示词</Translate>,
+              },
+              { title: prompt.title },
+            ]}
+            style={{ marginBottom: 12 }}
+          />
 
           <div className="comp-sheet-card">
             <Flex vertical gap={24}>
@@ -378,8 +375,7 @@ function CommunityPromptPage({ prompt, loading, error, notFound, onRetry, onVote
             </Eyebrow>
             <DeferredComments pageId={prompt.id} type="userprompt" onCountChange={setCommentCount} />
           </Flex>
-        </Col>
-      </Row>
+        </div>
       </main>
       {loginOpen && (
         <Suspense fallback={null}>
