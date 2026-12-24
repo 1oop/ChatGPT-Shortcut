@@ -21,6 +21,7 @@ interface PromptDetailModalProps {
     id: string | number;
     title: string;
     description?: string;
+    notes?: string;
     prompt: string;
     remark?: string;
     tags?: TagType[];
@@ -29,6 +30,8 @@ interface PromptDetailModalProps {
     vote?: number;
     copyCount?: number;
     share?: boolean;
+    detailUrl?: string;
+    trackingId?: number | string;
   };
 }
 
@@ -55,7 +58,10 @@ const PromptDetailModalComponent: React.FC<PromptDetailModalProps> = ({ open, on
     [placeholders, placeholderValues],
   );
   const filledPrompt = useMemo(() => applyPlaceholders(rawPrompt, placeholderValues), [rawPrompt, placeholderValues]);
-  const filledTranslation = applyPlaceholders(data?.description || "", placeholderValues);
+  const filledTranslation = useMemo(
+    () => (data?.description ? applyPlaceholders(data.description, placeholderValues) : ""),
+    [data?.description, placeholderValues],
+  );
 
   const handleSelectPlaceholder = useCallback((key: string) => {
     setFocusState((prev) => ({ key, nonce: prev.nonce + 1 }));
@@ -75,9 +81,6 @@ const PromptDetailModalComponent: React.FC<PromptDetailModalProps> = ({ open, on
   );
 
   if (!data) return null;
-
-  const isDataCard = !data.owner;
-  const showViewDetails = !data.owner;
 
   return (
     <Modal
@@ -184,7 +187,7 @@ const PromptDetailModalComponent: React.FC<PromptDetailModalProps> = ({ open, on
                 <Eyebrow>
                   <Translate id="prompt.content">提示词内容</Translate>
                 </Eyebrow>
-                <CopyButton text={filledPrompt} trackingId={isDataCard ? data.id : undefined} variant="primary" size="middle">
+                <CopyButton text={filledPrompt} trackingId={data.trackingId} variant="primary" size="middle">
                   {hasFilledValues ? <Translate id="prompt.copyFilled">复制已填内容</Translate> : undefined}
                 </CopyButton>
               </Flex>
@@ -207,7 +210,7 @@ const PromptDetailModalComponent: React.FC<PromptDetailModalProps> = ({ open, on
 
             {/* Translation */}
             {data.description && data.description !== data.prompt && (
-              <div className={modalStyles.translationBox}>
+              <div className={modalStyles.secondaryBox}>
                 <Flex justify="space-between" align="center" gap={8}>
                   <Eyebrow>
                     <Translate id="prompt.translation">译文</Translate>
@@ -227,17 +230,37 @@ const PromptDetailModalComponent: React.FC<PromptDetailModalProps> = ({ open, on
                 </Typography.Paragraph>
               </div>
             )}
+
+            {/* Author's Note */}
+            {data.notes?.trim() && (
+              <div className={modalStyles.secondaryBox}>
+                <Eyebrow>
+                  <Translate id="prompt.authorNote">作者备注</Translate>
+                </Eyebrow>
+                <Typography.Paragraph
+                  style={{
+                    margin: "6px 0 0",
+                    lineHeight: 1.65,
+                    fontSize: 13.5,
+                    color: "var(--ifm-color-content-secondary)",
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "anywhere",
+                  }}>
+                  {data.notes}
+                </Typography.Paragraph>
+              </div>
+            )}
           </Flex>
         </div>
 
         {/* Footer Section */}
-        {(Boolean(data.tags?.length) || showViewDetails) && (
+        {(Boolean(data.tags?.length) || Boolean(data.detailUrl)) && (
           <div className={modalStyles.modalFooter}>
             <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
               <div style={{ flex: 1, minWidth: 0 }}>{data.tags && <PromptCardTag tags={data.tags} />}</div>
 
-              {showViewDetails && (
-                <ActionLink to={`/prompt/${data.id}`} variant="plain" icon={<InfoCircleOutlined />}>
+              {data.detailUrl && (
+                <ActionLink to={data.detailUrl} variant="plain" icon={<InfoCircleOutlined />}>
                   <Translate id="action.viewDetails">查看详情</Translate>
                 </ActionLink>
               )}

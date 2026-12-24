@@ -40,7 +40,8 @@ const FavoriteCardComponent = ({ data: user, sortable, onRemoveFavorite, onOpenM
 
   const title = isDataCard ? itemData.title : user.title;
   const prompt = isDataCard ? itemData.prompt : user.description;
-  const description = isDataCard ? itemData.description : user.notes || user.description;
+  const description = isDataCard ? itemData.description : undefined;
+  const notes = isDataCard ? undefined : user.notes;
   const remark = isDataCard ? itemData.remark : user.remark;
   const tags = user.tags;
   const website = user.website;
@@ -66,20 +67,23 @@ const FavoriteCardComponent = ({ data: user, sortable, onRemoveFavorite, onOpenM
         tags: tags,
         website: website,
         copyCount: copyCount,
+        detailUrl: `/prompt/${user.id}`,
+        trackingId: user.id,
       });
     } else {
       onOpenModal?.({
         id: user.id,
         title: title,
         prompt: prompt,
-        description: description,
+        notes: notes,
         remark: remark,
         tags: tags,
         owner: owner,
         vote: user.upvoteDifference,
+        detailUrl: isUnavailable ? undefined : `/community-prompt?id=${user.id}`,
       });
     }
-  }, [onOpenModal, isDataCard, user, title, prompt, description, remark, tags, website, owner, copyCount]);
+  }, [onOpenModal, isDataCard, isUnavailable, user, title, prompt, description, notes, remark, tags, website, owner, copyCount]);
 
   const renderUnavailableBanner = () => {
     if (!isUnavailable) return null;

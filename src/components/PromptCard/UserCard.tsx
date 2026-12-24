@@ -47,13 +47,14 @@ const UserCardComponent = ({ data: user, sortable, onEdit, onDelete, onOpenModal
       id: user.id,
       title: user.title,
       prompt: user.description,
-      description: user.notes,
+      notes: user.notes,
       remark: user.remark,
       tags: user.tags,
       owner: user.owner,
       vote: user.upvoteDifference,
       copyCount: user.copyCount,
       share: user.share,
+      detailUrl: user.share ? `/community-prompt?id=${user.id}` : undefined,
     });
   }, [onOpenModal, user]);
 
